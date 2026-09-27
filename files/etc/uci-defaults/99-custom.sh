@@ -3,7 +3,7 @@
 # Log file for debugging
 LOGFILE="/etc/config/uci-defaults-log.txt"
 echo "Starting 99-custom.sh at $(date)" >>$LOGFILE
-# 设置默认防火墙规则，方便单网口虚拟机首次访问 WebUI 
+# 设置默认防火墙规则，方便单网口虚拟机首次访问 WebUI
 # 因为本项目中 单网口模式是dhcp模式 直接就能上网并且访问web界面 避免新手每次都要修改/etc/config/network中的静态ip
 # 当你刷机运行后 都调整好了 你完全可以在web页面自行关闭 wan口防火墙的入站数据
 # 具体操作方法：网络——防火墙 在wan的入站数据 下拉选项里选择 拒绝 保存并应用即可。
@@ -45,17 +45,17 @@ wan_ifname=""
 lan_ifnames=""
 # 此处特殊处理个别开发板网口顺序问题
 case "$board_name" in
-    "radxa,e20c"|"friendlyarm,nanopi-r5c")
-        wan_ifname="eth1"
-        lan_ifnames="eth0"
-        echo "Using $board_name mapping: WAN=$wan_ifname LAN=$lan_ifnames" >>"$LOGFILE"
-        ;;
-    *)
-        # 默认第一个接口为WAN，其余为LAN
-        wan_ifname=$(echo "$ifnames" | awk '{print $1}')
-        lan_ifnames=$(echo "$ifnames" | cut -d ' ' -f2-)
-        echo "Using default mapping: WAN=$wan_ifname LAN=$lan_ifnames" >>"$LOGFILE"
-        ;;
+"radxa,e20c" | "friendlyarm,nanopi-r5c")
+    wan_ifname="eth1"
+    lan_ifnames="eth0"
+    echo "Using $board_name mapping: WAN=$wan_ifname LAN=$lan_ifnames" >>"$LOGFILE"
+    ;;
+*)
+    # 默认第一个接口为WAN，其余为LAN
+    wan_ifname=$(echo "$ifnames" | awk '{print $1}')
+    lan_ifnames=$(echo "$ifnames" | cut -d ' ' -f2-)
+    echo "Using default mapping: WAN=$wan_ifname LAN=$lan_ifnames" >>"$LOGFILE"
+    ;;
 esac
 
 # 3. 配置网络
@@ -95,7 +95,7 @@ elif [ "$count" -gt 1 ]; then
 
     # LAN口设置静态IP
     uci set network.lan.proto='static'
-    # 多网口设备 支持修改为别的管理后台地址 在Github Action 的UI上自行输入即可 
+    # 多网口设备 支持修改为别的管理后台地址 在Github Action 的UI上自行输入即可
     uci set network.lan.netmask='255.255.255.0'
     # 设置路由器管理后台地址
     IP_VALUE_FILE="/etc/config/custom_router_ip.txt"
@@ -103,10 +103,10 @@ elif [ "$count" -gt 1 ]; then
         CUSTOM_IP=$(cat "$IP_VALUE_FILE")
         # 用户在UI上设置的路由器后台管理地址
         uci set network.lan.ipaddr=$CUSTOM_IP
-        echo "custom router ip is $CUSTOM_IP" >> $LOGFILE
+        echo "custom router ip is $CUSTOM_IP" >>$LOGFILE
     else
-        uci set network.lan.ipaddr='192.168.11.1'
-        echo "default router ip is 192.168.11.1" >> $LOGFILE
+        uci set network.lan.ipaddr='192.168.10.1'
+        echo "default router ip is 192.168.10.1" >>$LOGFILE
     fi
 
     # PPPoE设置
@@ -168,7 +168,7 @@ fi
 
 # 若安装了dockerd 则设置docker的防火墙规则
 # 扩大docker涵盖的子网范围 '172.16.0.0/12'
-# 方便各类docker容器的端口顺利通过防火墙 
+# 方便各类docker容器的端口顺利通过防火墙
 if command -v dockerd >/dev/null 2>&1; then
     echo "检测到 Docker，正在配置防火墙规则..."
     FW_FILE="/etc/config/firewall"
@@ -189,8 +189,8 @@ if command -v dockerd >/dev/null 2>&1; then
     # 提交删除
     uci commit firewall
 
-# 追加新的 zone + forwarding 配置
-cat <<EOF >>"$FW_FILE"
+    # 追加新的 zone + forwarding 配置
+    cat <<EOF >>"$FW_FILE"
 
 config zone 'docker'
   option input 'ACCEPT'
